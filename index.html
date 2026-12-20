@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Salamanca Cita Monitor AI</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --panel: #121722;
+      --panel-2: #182030;
+      --border: #263146;
+      --border-soft: #1d2638;
+      --text: #eef3f9;
+      --muted: #9aa7b8;
+      --accent: #3b82f6;
+      --accent-2: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+      --radius: 12px;
+      --shadow: 0 10px 30px rgba(0, 0, 0, 0.28);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      line-height: 1.5;
+    }
+
+    /* Shell */
+    .app {
+      display: grid;
+      grid-template-columns: 252px 1fr;
+      min-height: 100vh;
+    }
+    aside {
+      background: var(--panel);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .brand {
+      padding: 4px 10px 16px;
+      border-bottom: 1px solid var(--border-soft);
+      margin-bottom: 8px;
+    }
+    .brand-row { display: flex; align-items: center; gap: 10px; }
+    .brand-dot {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: var(--ok); box-shadow: 0 0 10px rgba(34, 197, 94, 0.65);
+      flex: 0 0 auto;
+    }
+    .brand h1 { margin: 0; font-size: 0.98rem; font-weight: 700; letter-spacing: 0.01em; }
+    .brand p { margin: 4px 0 0; font-size: 0.76rem; color: var(--muted); }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--muted);
+      padding: 10px 12px;
+      border-radius: 9px;
+      font-size: 0.89rem;
+      cursor: pointer;
+      text-align: left;
+      transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    }
+    .nav-btn:hover { background: var(--panel-2); color: var(--text); }
+    .nav-btn.active {
+      background: var(--panel-2);
+      color: var(--text);
+      border-color: var(--border);
+      font-weight: 600;
+    }
+    .nav-badge {
+      font-size: 0.72rem;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(59, 130, 246, 0.15);
+      color: #93c5fd;
+    }
+
+    .aside-foot {
+      margin-top: auto;
+      padding: 12px;
+      border-top: 1px solid var(--border-soft);
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    /* Main */
+    main { padding: 24px 30px 72px; max-width: 1240px; width: 100%; }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding-bottom: 16px;
+      margin-bottom: 22px;
+      border-bottom: 1px solid var(--border-soft);
+    }
+    .topbar h2 { margin: 0; font-size: 1.3rem; font-weight: 700; }
+    .topbar .sub { color: var(--muted); font-size: 0.85rem; margin-top: 2px; }
+    .topbar-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 6px 11px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--muted);
+    }
+    .pill.live { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.1); }
+    .pill.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.1); }
+
+    .portal-link {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 8px 13px;
+      border-radius: 9px;
+      text-decoration: none;
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+    .portal-link:hover { border-color: var(--accent); }
+
+    .section { display: none; }
+    .section.active { display: block; animation: fadeIn 0.16s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* KPIs */
+    .kpis {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+    .kpi {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+    }
+    .kpi-top { display: flex; justify-content: space-between; align-items: center; }
+    .kpi small { color: var(--muted); font-size: 0.78rem; font-weight: 500; }
+    .kpi strong { display: block; font-size: 1.18rem; margin-top: 8px; word-break: break-word; }
+    .kpi .hint { color: var(--muted); font-size: 0.76rem; margin-top: 4px; }
+
+    /* Grid & Cards */
+    .grid-main {
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .card h3 { margin: 0; font-size: 1rem; font-weight: 650; }
+    .card-sub { color: var(--muted); font-size: 0.82rem; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 5px; font-weight: 500; }
+    input[type="text"], input[type="email"], input[type="number"] {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      font-size: 0.9rem;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.14); }
+
+    .check {
+      display: flex;
+      align-items: flex-start;
+      gap: 9px;
+      font-size: 0.87rem;
+      color: var(--text);
+      margin: 8px 0;
+      cursor: pointer;
+    }
+    .check input { width: auto; margin: 3px 0 0; }
+
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    button.primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 9px;
+      padding: 9px 15px;
+      font-size: 0.87rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.primary:hover { background: var(--accent-2); }
+    button.secondary {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.87rem;
+      cursor: pointer;
+    }
+    button.secondary:hover { border-color: #475569; }
+    button.danger {
+      background: rgba(239, 68, 68, 0.13);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 9px;
+      padding: 9px 14px;
+      font-size: 0.87rem;
+      cursor: pointer;
+    }
+    button.danger:hover { background: rgba(239, 68, 68, 0.22); }
+
+    .inline-mail {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 10px;
+      align-items: end;
+      margin-top: 8px;
+    }
+    .inline-mail input { margin-bottom: 0; }
+
+    .summary-box {
+      background: var(--bg);
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 12px 14px;
+      font-size: 0.84rem;
+      color: var(--muted);
+      margin-top: 12px;
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td {
+      padding: 10px 9px;
+      border-bottom: 1px solid var(--border-soft);
+      text-align: left;
+      vertical-align: top;
+    }
+    th { color: var(--muted); font-weight: 600; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .muted { color: var(--muted); font-size: 0.85rem; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 0.74rem;
+      font-weight: 600;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+    .badge.ok { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: rgba(34, 197, 94, 0.12); }
+    .badge.warn { color: #fde68a; border-color: rgba(245, 158, 11, 0.35); background: rgba(245, 158, 11, 0.12); }
+    .badge.err { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); background: rgba(239, 68, 68, 0.12); }
+
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--accent);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 0.88rem;
+      display: none;
+      z-index: 100;
+      max-width: 430px;
+      box-shadow: var(--shadow);
+    }
+
+    @media (max-width: 1020px) {
+      .grid-main { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 860px) {
+      .app { grid-template-columns: 1fr; }
+      aside {
+        position: static;
+        height: auto;
+        flex-direction: row;
+        overflow-x: auto;
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+        padding: 10px 12px;
+      }
+      .brand, .aside-foot { display: none; }
+      .nav-btn { width: auto; white-space: nowrap; gap: 8px; }
+      main { padding: 18px 16px 64px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside>
+      <div class="brand">
+        <div class="brand-row">
+          <span class="brand-dot" id="aside-dot"></span>
+          <h1>Salamanca Cita AI</h1>
+        </div>
+        <p>POLICIA · TOMA DE HUELLAS</p>
+      </div>
+      <button class="nav-btn active" data-section="overview"><span>Overview</span></button>
+      <button class="nav-btn" data-section="profile"><span>Applicant Profile</span></button>
+      <button class="nav-btn" data-section="monitoring"><span>Monitoring</span><span class="nav-badge" id="nav-avail-count">0</span></button>
+      <button class="nav-btn" data-section="notifications"><span>Email &amp; Alerts</span><span class="nav-badge" id="nav-notif-count">0</span></button>
+      <button class="nav-btn" data-section="logs"><span>Activity Logs</span></button>
+      <button class="nav-btn" data-section="settings"><span>Settings</span></button>
+
+      <div class="aside-foot">
+        <div>Assisted monitoring only</div>
+        <div>No CAPTCHA bypass · No auto-booking</div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="topbar">
+        <div>
+          <h2>Salamanca Cita Monitor AI</h2>
+          <div class="sub" id="topbar-meta">Salamanca · TOMA DE HUELLAS · Applicant: loading...</div>
+        </div>
+        <div class="topbar-actions">
+          <span class="pill" id="pill-state">Stopped</span>
+          <span class="pill" id="pill-smtp">SMTP: checking</span>
+          <a class="portal-link" href="https://sede.administracionespublicas.gob.es/icpplus/index.html" target="_blank" rel="noopener noreferrer">Official Portal</a>
+        </div>
+      </header>
+
+      <!-- OVERVIEW -->
+      <section id="section-overview" class="section active">
+        <div class="kpis">
+          <div class="kpi">
+            <div class="kpi-top"><small>Monitoring Status</small><span class="badge" id="badge-state">STOPPED</span></div>
+            <strong id="kpi-status">Stopped</strong>
+            <div class="hint" id="kpi-interval">Interval: 300s</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><small>Latest Portal Status</small><span class="badge" id="badge-http">HTTP -</span></div>
+            <strong id="kpi-avail">Pending</strong>
+            <div class="hint" id="kpi-summary">Waiting for first check</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><small>Last Check (UTC)</small></div>
+            <strong id="kpi-last-check">Never</strong>
+            <div class="hint" id="kpi-mode">Mode: -</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-top"><small>Alert Target</small></div>
+            <strong id="kpi-email">elalaouifarouk794@gmail.com</strong>
+            <div class="hint" id="kpi-nie">NIE: (none)</div>
+          </div>
+        </div>
+
+        <div class="grid-main">
+          <div class="card">
+            <div class="card-head">
+              <h3>Monitor Controls &amp; Email Dispatch</h3>
+              <span class="card-sub" id="overview-smtp-status">SMTP: checking...</span>
+            </div>
+            <div class="row">
+              <button class="primary" id="btn-start">Start Monitoring</button>
+              <button class="danger" id="btn-stop">Stop Monitoring</button>
+              <button class="secondary" id="btn-check">Manual Check (Real)</button>
+              <button class="secondary" id="btn-check-demo">Manual Check (Demo)</button>
+            </div>
+
+            <div class="inline-mail">
+              <div>
+                <label for="quick-email-input">Test Email Recipient</label>
+                <input id="quick-email-input" type="email" placeholder="elalaouifarouk794@gmail.com" />
+              </div>
+              <button class="primary" id="btn-quick-test-email" type="button">Send Test Email</button>
+            </div>
+
+            <div class="summary-box" id="overview-latest-box">
+              Latest check summary will appear here after the next poll.
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h3>Applicant Snapshot</h3>
+              <button class="secondary" id="btn-jump-profile" type="button">Edit Profile</button>
+            </div>
+            <div class="grid-2">
+              <div><label>Name</label><div id="snap-name">-</div></div>
+              <div><label>Masked NIE</label><div id="snap-nie">-</div></div>
+              <div><label>Procedure</label><div id="snap-proc">-</div></div>
+              <div><label>Province</label><div id="snap-prov">-</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Record Official Booking Confirmation</h3>
+            <span class="card-sub">Manual approval &amp; official portal verification required</span>
+          </div>
+          <form id="booking-form">
+            <div class="grid-2">
+              <div><label>Confirmation Reference</label><input id="conf-ref" placeholder="SAL-2026-98412" required /></div>
+              <div><label>Appointment Date (YYYY-MM-DD)</label><input id="conf-date" placeholder="2026-12-28" required /></div>
+              <div><label>Appointment Time (HH:MM)</label><input id="conf-time" placeholder="10:30" required /></div>
+              <div><label>Office Location</label><input id="conf-office" value="Comisaria de Salamanca" required /></div>
+            </div>
+            <label class="check"><input type="checkbox" id="conf-approved" required /> I explicitly approved this appointment booking.</label>
+            <label class="check"><input type="checkbox" id="conf-verified" required /> Official portal confirmed this booking reference.</label>
+            <div class="row" style="margin-top:12px;">
+              <button class="primary" type="submit">Save Verified Confirmation</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h3>Verified Booking Confirmations</h3>
+            <span class="card-sub" id="conf-count">0 records</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Reference</th><th>Date</th><th>Time</th><th>Office</th><th>Applicant</th></tr></thead>
+              <tbody id="confirmations-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROFILE -->
+      <section id="section-profile" class="section">
+        <div class="card">
+          <div class="card-head">
+            <h3>Applicant Profile</h3>
+            <span class="card-sub">Raw NIE is never persisted to SQLite</span>
+          </div>
+          <form id="profile-form">
+            <div class="grid-2">
+              <div><label>Full Name</label><input id="prof-name" required /></div>
+              <div><label>NIE (Masked on save; leave blank to keep)</label><input id="prof-nie" placeholder="X1234567A" /></div>
+              <div><label>Nationality</label><input id="prof-nationality" required /></div>
+              <div><label>Province</label><input id="prof-province" required /></div>
+              <div><label>Procedure</label><input id="prof-procedure" required /></div>
+              <div><label>Notification Email</label><input id="prof-email" type="email" required /></div>
+            </div>
+            <div class="muted" id="prof-nie-masked" style="margin-bottom:12px;">Stored NIE: (none)</div>
+            <button class="primary" type="submit">Save Profile</button>
+          </form>
+        </div>
+      </section>
+
+      <!-- MONITORING -->
+      <section id="section-monitoring" class="section">
+        <div class="card">
+          <div class="card-head">
+            <h3>Availability &amp; Portal Check History</h3>
+            <span class="card-sub">Read-only HTTP / Playwright checks</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time (UTC)</th><th>Mode</th><th>Status</th><th>HTTP</th><th>Summary</th></tr></thead>
+              <tbody id="avail-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- NOTIFICATIONS -->
+      <section id="section-notifications" class="section">
+        <div class="card">
+          <div class="card-head"><h3>SMTP Configuration &amp; Test</h3></div>
+          <p class="muted" id="smtp-info">Loading SMTP status...</p>
+          <div class="inline-mail" style="max-width:560px;">
+            <div>
+              <label for="test-email-input">Recipient Email</label>
+              <input id="test-email-input" type="email" placeholder="elalaouifarouk794@gmail.com" />
+            </div>
+            <button class="primary" id="btn-test-email" type="button">Send Test Email</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Notification History</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time (UTC)</th><th>Event</th><th>Recipient</th><th>Status</th><th>Detail</th></tr></thead>
+              <tbody id="notif-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- LOGS -->
+      <section id="section-logs" class="section">
+        <div class="card">
+          <div class="card-head"><h3>Activity Logs</h3></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Time (UTC)</th><th>Level</th><th>Category</th><th>Message</th></tr></thead>
+              <tbody id="logs-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS -->
+      <section id="section-settings" class="section">
+        <div class="card">
+          <div class="card-head"><h3>Monitoring &amp; Notification Settings</h3></div>
+          <form id="settings-form">
+            <div class="grid-2" style="max-width:360px;">
+              <div><label>Check Interval (60-3600s)</label><input id="set-interval" type="number" min="60" max="3600" /></div>
+            </div>
+            <label class="check"><input type="checkbox" id="set-notify-avail" /> Notify on portal status / availability update (deduplicated)</label>
+            <label class="check"><input type="checkbox" id="set-notify-verify" /> Notify when manual verification is required</label>
+            <label class="check"><input type="checkbox" id="set-notify-conf" /> Notify on verified booking confirmation</label>
+            <label class="check"><input type="checkbox" id="set-playwright" /> Allow read-only Playwright check (if installed)</label>
+            <label class="check"><input type="checkbox" id="set-demo" /> Flag checks as demo mode</label>
+            <div class="row" style="margin-top:14px;">
+              <button class="primary" type="submit">Save Settings</button>
+            </div>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    let csrfToken = "";
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 4200);
+    }
+
+    function esc(v) {
+      return String(v ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+    }
+
+    async function api(url, method = "GET", body = null) {
+      const headers = { "Content-Type": "application/json" };
+      if (method !== "GET" && csrfToken) headers["X-CSRF-Token"] = csrfToken;
+      const res = await fetch(url, {
+        method,
+        headers,
+        credentials: "same-origin",
+        body: body ? JSON.stringify(body) : null,
+      });
+      const text = await res.text();
+      let data;
+      try { data = JSON.parse(text); }
+      catch { throw new Error(`Expected JSON (HTTP ${res.status}): ${text.slice(0, 120)}`); }
+      if (data.csrf_token) csrfToken = data.csrf_token;
+      if (!res.ok || data.ok === false) throw new Error(data.error || data.message || "Request failed");
+      return data;
+    }
+
+    function renderRows(tbodyId, rows, cols, formatter) {
+      const el = document.getElementById(tbodyId);
+      if (!rows || !rows.length) {
+        el.innerHTML = `<tr><td colspan="${cols}" class="muted">No records yet.</td></tr>`;
+        return;
+      }
+      el.innerHTML = rows.map(formatter).join("");
+    }
+
+    function switchSection(name) {
+      document.querySelectorAll(".nav-btn").forEach(b => b.classList.toggle("active", b.dataset.section === name));
+      document.querySelectorAll(".section").forEach(s => s.classList.toggle("active", s.id === `section-${name}`));
+    }
+
+    async function loadDashboard() {
+      const data = await api("/api/dashboard");
+      csrfToken = data.csrf_token || csrfToken;
+
+      const running = Boolean(data.monitoring && data.monitoring.running);
+      document.getElementById("kpi-status").textContent = running ? "Running" : "Stopped";
+      const badgeState = document.getElementById("badge-state");
+      badgeState.textContent = running ? "RUNNING" : "STOPPED";
+      badgeState.className = `badge ${running ? "ok" : ""}`;
+
+      const pillState = document.getElementById("pill-state");
+      pillState.textContent = running ? "Monitor: Running" : "Monitor: Stopped";
+      pillState.className = `pill ${running ? "live" : ""}`;
+      document.getElementById("aside-dot").style.background = running ? "var(--ok)" : "var(--muted)";
+
+      const latest = data.monitoring && data.monitoring.latest_check;
+      document.getElementById("kpi-avail").textContent = latest ? latest.availability_status : "No checks yet";
+      document.getElementById("kpi-summary").textContent = latest ? latest.summary : "Waiting for first check";
+      document.getElementById("kpi-last-check").textContent = latest ? latest.checked_at.slice(0, 19).replace("T", " ") : "Never";
+      document.getElementById("kpi-mode").textContent = latest ? `Mode: ${latest.is_demo ? "DEMO" : latest.source_mode}` : "Mode: -";
+      document.getElementById("badge-http").textContent = `HTTP ${latest && latest.http_status != null ? latest.http_status : "-"}`;
+      document.getElementById("overview-latest-box").textContent = latest
+        ? `[${latest.checked_at.slice(0,19).replace("T"," ")}] ${latest.availability_status} — ${latest.summary}`
+        : "No portal check recorded yet.";
+
+      const smtp = data.smtp_status || {};
+      const smtpOk = Boolean(smtp.configured);
+      document.getElementById("smtp-info").textContent = `Host: ${smtp.host}:${smtp.port} · Configured: ${smtpOk ? "Yes" : "No"} · Recipient: ${smtp.default_recipient || "-"}`;
+      document.getElementById("overview-smtp-status").textContent = `SMTP: ${smtpOk ? "Configured" : "Env Missing"}`;
+      const pillSmtp = document.getElementById("pill-smtp");
+      pillSmtp.textContent = smtpOk ? "SMTP: Ready" : "SMTP: Missing Env";
+      pillSmtp.className = `pill ${smtpOk ? "live" : "warn"}`;
+
+      const p = data.profile || {};
+      const emailTarget = p.notification_email || smtp.default_recipient || "elalaouifarouk794@gmail.com";
+      document.getElementById("kpi-email").textContent = emailTarget;
+      document.getElementById("kpi-nie").textContent = `NIE: ${p.nie_masked || "(none)"}`;
+      document.getElementById("topbar-meta").textContent = `${p.province || "Salamanca"} · ${p.procedure_name || "TOMA DE HUELLAS"} · ${p.full_name || "Applicant"}`;
+
+      document.getElementById("snap-name").textContent = p.full_name || "-";
+      document.getElementById("snap-nie").textContent = p.nie_masked || "(none)";
+      document.getElementById("snap-proc").textContent = p.procedure_name || "-";
+      document.getElementById("snap-prov").textContent = p.province || "-";
+
+      document.getElementById("prof-name").value = p.full_name || "";
+      document.getElementById("prof-nie-masked").textContent = `Stored NIE: ${p.nie_masked || "(none)"}`;
+      document.getElementById("prof-nationality").value = p.nationality || "Moroccan";
+      document.getElementById("prof-province").value = p.province || "Salamanca";
+      document.getElementById("prof-procedure").value = p.procedure_name || "";
+      document.getElementById("prof-email").value = p.notification_email || "";
+
+      if (!document.getElementById("quick-email-input").value) document.getElementById("quick-email-input").value = emailTarget;
+      if (!document.getElementById("test-email-input").value) document.getElementById("test-email-input").value = emailTarget;
+
+      const s = data.settings || {};
+      const interval = s.monitor_interval_seconds || "300";
+      document.getElementById("kpi-interval").textContent = `Interval: ${interval}s`;
+      document.getElementById("set-interval").value = interval;
+      document.getElementById("set-notify-avail").checked = s.notify_on_availability === "true";
+      document.getElementById("set-notify-verify").checked = s.notify_on_verification === "true";
+      document.getElementById("set-notify-conf").checked = s.notify_on_confirmation === "true";
+      document.getElementById("set-playwright").checked = s.allow_playwright_check === "true";
+      document.getElementById("set-demo").checked = s.demo_mode_enabled === "true";
+
+      const confs = data.confirmations || [];
+      const avails = data.availability || [];
+      const notifs = data.notifications || [];
+      document.getElementById("conf-count").textContent = `${confs.length} records`;
+      document.getElementById("nav-avail-count").textContent = String(avails.length);
+      document.getElementById("nav-notif-count").textContent = String(notifs.length);
+
+      renderRows("confirmations-tbody", confs, 5, r =>
+        `<tr><td><strong>${esc(r.confirmation_ref)}</strong></td><td>${esc(r.appointment_date)}</td><td>${esc(r.appointment_time)}</td><td>${esc(r.office_location)}</td><td>${esc(r.applicant_name)}</td></tr>`
+      );
+      renderRows("avail-tbody", avails, 5, r =>
+        `<tr><td>${esc(r.checked_at.slice(0,19).replace("T"," "))}</td><td>${r.is_demo ? '<span class="badge warn">DEMO</span>' : esc(r.source_mode)}</td><td>${esc(r.availability_status)}</td><td>${esc(r.http_status ?? "-")}</td><td>${esc(r.summary)}</td></tr>`
+      );
+      renderRows("notif-tbody", notifs, 5, r => {
+        const cls = r.status === "sent" ? "ok" : (r.status === "failed" ? "err" : "warn");
+        return `<tr><td>${esc(r.sent_at.slice(0,19).replace("T"," "))}</td><td>${esc(r.event_type)}</td><td>${esc(r.recipient)}</td><td><span class="badge ${cls}">${esc(r.status)}</span></td><td>${esc(r.error_detail || "OK")}</td></tr>`;
+      });
+      renderRows("logs-tbody", data.logs || [], 4, r =>
+        `<tr><td>${esc(r.created_at.slice(0,19).replace("T"," "))}</td><td>${esc(r.level)}</td><td>${esc(r.category)}</td><td>${r.is_demo ? "[DEMO] " : ""}${esc(r.message)}</td></tr>`
+      );
+    }
+
+    async function sendTestEmailFrom(inputId) {
+      const recipient = document.getElementById(inputId).value.trim();
+      const d = await api("/api/notifications/test", "POST", { recipient });
+      showToast(d.message);
+      await loadDashboard();
+    }
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchSection(btn.dataset.section));
+    });
+    document.getElementById("btn-jump-profile").addEventListener("click", () => switchSection("profile"));
+
+    document.getElementById("btn-start").addEventListener("click", async () => {
+      try { await api("/api/monitor/start", "POST"); showToast("Monitoring started."); await loadDashboard(); }
+      catch (e) { showToast(e.message); }
+    });
+    document.getElementById("btn-stop").addEventListener("click", async () => {
+      try { await api("/api/monitor/stop", "POST"); showToast("Monitoring stopped."); await loadDashboard(); }
+      catch (e) { showToast(e.message); }
+    });
+    document.getElementById("btn-check").addEventListener("click", async () => {
+      try { const d = await api("/api/monitor/check", "POST", { demo: false }); showToast(d.record.summary); await loadDashboard(); }
+      catch (e) { showToast(e.message); }
+    });
+    document.getElementById("btn-check-demo").addEventListener("click", async () => {
+      try { const d = await api("/api/monitor/check", "POST", { demo: true }); showToast(d.record.summary); await loadDashboard(); }
+      catch (e) { showToast(e.message); }
+    });
+    document.getElementById("btn-quick-test-email").addEventListener("click", () =>
+      sendTestEmailFrom("quick-email-input").catch(e => showToast(e.message))
+    );
+    document.getElementById("btn-test-email").addEventListener("click", () =>
+      sendTestEmailFrom("test-email-input").catch(e => showToast(e.message))
+    );
+
+    document.getElementById("profile-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/profile", "PUT", {
+          full_name: document.getElementById("prof-name").value.trim(),
+          nie: document.getElementById("prof-nie").value.trim(),
+          nationality: document.getElementById("prof-nationality").value.trim(),
+          province: document.getElementById("prof-province").value.trim(),
+          procedure_name: document.getElementById("prof-procedure").value.trim(),
+          notification_email: document.getElementById("prof-email").value.trim(),
+        });
+        document.getElementById("prof-nie").value = "";
+        showToast("Profile saved (NIE masked).");
+        await loadDashboard();
+      } catch (err) { showToast(err.message); }
+    });
+
+    document.getElementById("booking-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        const d = await api("/api/bookings/confirm", "POST", {
+          confirmation_ref: document.getElementById("conf-ref").value.trim(),
+          appointment_date: document.getElementById("conf-date").value.trim(),
+          appointment_time: document.getElementById("conf-time").value.trim(),
+          office_location: document.getElementById("conf-office").value.trim(),
+          applicant_approved: document.getElementById("conf-approved").checked,
+          verified_officially: document.getElementById("conf-verified").checked,
+        });
+        showToast(`Saved ${d.confirmation_ref}. Email: ${d.email_message}`);
+        e.target.reset();
+        await loadDashboard();
+      } catch (err) { showToast(err.message); }
+    });
+
+    document.getElementById("settings-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      try {
+        await api("/api/settings", "PUT", {
+          monitor_interval_seconds: Number(document.getElementById("set-interval").value),
+          notify_on_availability: document.getElementById("set-notify-avail").checked,
+          notify_on_verification: document.getElementById("set-notify-verify").checked,
+          notify_on_confirmation: document.getElementById("set-notify-conf").checked,
+          allow_playwright_check: document.getElementById("set-playwright").checked,
+          demo_mode_enabled: document.getElementById("set-demo").checked,
+        });
+        showToast("Settings saved.");
+        await loadDashboard();
+      } catch (err) { showToast(err.message); }
+    });
+
+    loadDashboard().catch(e => showToast(e.message));
+  </script>
+</body>
+</html>

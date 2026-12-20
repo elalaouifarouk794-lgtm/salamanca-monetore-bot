@@ -1,0 +1,36 @@
+services:
+  - type: web
+    name: salamanca-cita-monitor-ai
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --threads 4 --timeout 120
+    healthCheckPath: /api/health
+    autoDeploy: true
+    disk:
+      name: salamanca-monitor-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: FLASK_ENV
+        value: production
+      - key: PYTHON_VERSION
+        value: 3.11.10
+      - key: DATABASE_PATH
+        value: /var/data/salamanca_monitor.db
+      - key: SMTP_HOST
+        value: smtp.gmail.com
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: EMAIL_TO
+        value: elalaouifarouk794@gmail.com
+      - key: SECRET_KEY
+        generateValue: true
+      - key: MONITOR_INTERVAL_SECONDS
+        value: "300"
+      - key: ALLOW_PLAYWRIGHT_CHECK
+        value: "false"
